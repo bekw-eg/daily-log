@@ -2,8 +2,8 @@ name: Daily commit
 
 on:
   schedule:
-    - cron: "17 9 * * *"   # каждый день в 09:17 UTC (GitHub может запустить с задержкой)
-  workflow_dispatch:        # ручной запуск кнопкой для проверки
+    - cron: "17 9 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,18 +14,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Append daily log entry
+      - name: Make several commits
         run: |
+          git config user.name "bekw-eg"
+          git config user.email "217148214+bekw-eg@users.noreply.github.com"
           mkdir -p log
-          echo "$(date -u +'%Y-%m-%d %H:%M UTC')" >> log/daily.md
-
-      - name: Commit and push
-        env:
-          GIT_NAME: bekw-eg
-          GIT_EMAIL: 217148214+bekw-eg@users.noreply.github.com
-        run: |
-          git config user.name "$GIT_NAME"
-          git config user.email "$GIT_EMAIL"
-          git add log/daily.md
-          git commit -m "daily log $(date -u +%F)"
+          DAY=$(( $(date -u +%s) / 86400 ))
+          if [ $(( DAY % 5 )) -eq 0 ]; then
+            N=$(( RANDOM % 5 + 8 ))   # каждый 5-й день: 8-12 коммитов
+          else
+            N=$(( RANDOM % 4 + 2 ))   # обычный день: 2-5 коммитов
+          fi
+          for i in $(seq 1 $N); do
+            echo "$(date -u +'%Y-%m-%d %H:%M:%S UTC') #$i" >> log/daily.md
+            git add log/daily.md
+            git commit -q -m "daily log $(date -u +%F) #$i"
+          done
           git push
